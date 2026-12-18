@@ -3,12 +3,8 @@
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{siunitx}
-\usepackage{dirtytalk}
-\DeclareSIUnit\mile{mi}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usetikzlibrary{arrows.meta}
-\newtheorem{theorem}{Theorem}
+\usepackage{graphicx}
+\usepackage{hyperref}
 
 
 \title{SET Solver}
@@ -20,6 +16,29 @@
 \maketitle
 
 \section{System and Contribution}
+In this project, I built a system to play the card game SET. In this game, each card has one, two, or three symbols on it that share the same color, shape, and shading. These attributes have the following possibilities:
+\begin{itemize}
+    \item Color: red, green, or purple
+    \item Shape: diamond, squiggle, or oval
+    \item Shading: empty, striped, or solid
+    \item Quantity: one, two, or three
+\end{itemize}
+
+In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to find a valid match of three cards where, for each of the four attributes, all the cards are the same or all the cards are different. Figure~\ref{fig:test-layout} shows an example layout of the game, and Figure~\ref{fig:set-1} shows an example of a valid set. In this figure, the three cards all have the same color (purple), shape (oval), and quantity (one), but their shadings are different (one is empty, one is striped, and one is solid).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{test-layout.jpg}
+    \caption{An example layout of the game SET.}
+    \label{fig:test-layout}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{set_1.png}
+    \caption{An example of a valid set.}
+    \label{fig:set-1}
+\end{figure}
 
 \section{Data}
 
