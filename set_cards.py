@@ -296,6 +296,9 @@ def straighten_grid(img, grid, prep):
 
 def show_card_grid(images, titles=None, n_cols=None, cell_width=2.6, title_size=9):
     # images: {(row, col): img} or a list. Plots them in a grid with optional titles.
+    if len(images) == 0:
+        print("No cards to show.")
+        return
     if isinstance(images, dict):
         keys = list(images)
         n_rows = max(k[0] for k in keys) + 1
@@ -353,6 +356,104 @@ def ink_fraction(card_img, margin=0.08, min_saturation=70):
 
 def is_blank(card_img, threshold=BLANK_INK_FRAC):
     return ink_fraction(card_img) < threshold
+
+
+# ---------------------------------------------------------------- colour and count from pixels
+# DINOv2 is partly colour-blind by design, and counting is easy to do exactly, so these two
+# attributes can be read straight from the card's pixels instead.
+#
+# Colour: the ink's hue relative to the card's own paper colour, as an angle on the colour
+# wheel (a*/b* plane of CIE Lab): red ~25, green ~165, purple ~305 degrees. Measuring against
+# the paper cancels most of the lighting's colour cast. The training notebook can measure the
+# angles of your own cards and store them in the classifier file; these are used otherwise.
+DEFAULT_COLOR_ANGLES = {"red": 25.0, "green": 165.0, "purple": 305.0}
+
+
+def paper_model(lab, ink_delta, iterations=3):
+    # The paper's Lab colour at every pixel, as a smooth (quadratic) surface fitted to the
+    # pixels that look like paper. A shadow or uneven light across the card is then part of
+    # "paper" instead of being mistaken for ink.
+    h, w = lab.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    x, y = (xx / w - 0.5).ravel(), (yy / h - 0.5).ravel()
+    A = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=1)
+    pixels = lab.reshape(-1, 3)
+    L = pixels[:, 0]
+    use = L >= np.percentile(L, 50)  # start from the brighter half: symbols never cover half the card
+    for _ in range(iterations):
+        step = max(1, int(use.sum() // 20000))  # a sample is plenty for 6 coefficients
+        idx = np.flatnonzero(use)[::step]
+        coef, *_ = np.linalg.lstsq(A[idx], pixels[idx], rcond=None)
+        fit = A @ coef
+        use = np.linalg.norm(pixels - fit, axis=1) < ink_delta / 2  # pixels close to the fit are paper
+    return fit.reshape(h, w, 3)
+
+
+def analyse_ink(card_img, margin=0.06, ink_delta=22):
+    # Find the symbols on a straightened card. Returns a dict with:
+    #   n_symbols, ambiguous (a blob that's neither clearly a symbol nor clearly a speck),
+    #   angle (ink hue in degrees, relative to the paper), symbol_mask (inner-area mask)
+    h, w = card_img.shape[:2]
+    my, mx = int(h * margin), int(w * margin)
+    inner = np.ascontiguousarray(card_img[my:h - my, mx:w - mx])
+    lab = cv2.cvtColor(inner, cv2.COLOR_RGB2LAB).astype(np.float32)
+    paper = paper_model(lab, ink_delta)  # the paper's colour at every pixel (handles shadows)
+    ink = (np.linalg.norm(lab - paper, axis=2) > ink_delta).astype(np.uint8)
+
+    # join stripes and outlines into one blob per symbol, then find the blobs
+    k = max(3, round(inner.shape[1] / 60))
+    closed = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(closed)
+    H, W = closed.shape
+    blobs = []
+    for i in range(1, n):
+        x, y, bw, bh, area = stats[i]
+        if x == 0 or y == 0 or x + bw >= W or y + bh >= H:
+            continue  # touches the edge: a shadow or a sliver of table, never a symbol
+        blobs.append((int(area), i))
+    blobs.sort(reverse=True)
+    if not blobs:
+        return {"n_symbols": 0, "ambiguous": True, "angle": None, "symbol_mask": np.zeros_like(ink, bool)}
+
+    biggest = blobs[0][0]
+    symbols = [i for area, i in blobs if area >= 0.25 * biggest]
+    ambiguous = any(0.1 * biggest <= area < 0.4 * biggest for area, _ in blobs)
+    symbol_mask = np.isin(labels, symbols) & (ink > 0)
+
+    # ink colour relative to the paper under it, as an angle in the a*/b* plane
+    a = np.median(lab[..., 1][symbol_mask] - paper[..., 1][symbol_mask])
+    b = np.median(lab[..., 2][symbol_mask] - paper[..., 2][symbol_mask])
+    angle = float(np.degrees(np.arctan2(b, a)) % 360)
+    return {"n_symbols": len(symbols), "ambiguous": ambiguous, "angle": angle, "symbol_mask": symbol_mask}
+
+
+def angle_gap(a, b):
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
+
+
+def pixel_reading(card_img, color_angles=None):
+    # Colour and count read from the pixels, in the same {attribute: (value, confidence)} form
+    # as predict_cards. Colour confidence is 1.0 on a reference angle and 0.5 halfway between two.
+    info = analyse_ink(card_img)
+    angles = color_angles or DEFAULT_COLOR_ANGLES
+
+    if info["angle"] is None:
+        color = (min(angles), 0.0)
+    else:
+        gaps = sorted((angle_gap(info["angle"], ref), name) for name, ref in angles.items())
+        (d1, best), (d2, _) = gaps[0], gaps[1]
+        color = (best, d2 / (d1 + d2) if d1 + d2 > 0 else 1.0)
+
+    n = info["n_symbols"]
+    count = (min(max(n, 1), 3), 0.5 if (info["ambiguous"] or not 1 <= n <= 3) else 1.0)
+    return {"color": color, "count": count, "angle": info["angle"], "n_symbols": n}
+
+
+def mean_angle(angles):
+    # Average of angles on a circle (so 350 and 10 average to 0, not 180)
+    r = np.radians(angles)
+    return float(np.degrees(np.arctan2(np.sin(r).mean(), np.cos(r).mean())) % 360)
 
 
 # ---------------------------------------------------------------- DINOv2
@@ -447,11 +548,12 @@ def predict_cards(classifiers, X, n_variants):
     return results
 
 
-def save_classifiers(path, classifiers, prep, report):
+def save_classifiers(path, classifiers, prep, report, extra=None):
+    # extra: more items to store, e.g. {"color_angles": {...}} measured in training
     import joblib
     import sklearn
     joblib.dump({"format": 1, "classifiers": classifiers, "prep": dict(prep), "report": report,
-                 "sklearn_version": sklearn.__version__}, path)
+                 "sklearn_version": sklearn.__version__, **(extra or {})}, path)
 
 
 def load_classifiers(path):

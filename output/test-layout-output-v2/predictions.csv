@@ -1,0 +1,13 @@
+card,count,shape,color,shading,confidence,count_confidence,shape_confidence,color_confidence,shading_confidence
+r0_c0,1,oval,purple,open,0.973,1.000,0.997,0.973,0.975
+r0_c1,1,diamond,purple,open,0.895,1.000,0.949,0.959,0.895
+r0_c2,2,diamond,green,striped,0.930,1.000,0.999,0.930,0.996
+r0_c3,1,oval,purple,striped,0.925,1.000,0.998,0.925,0.999
+r1_c0,3,oval,green,open,0.931,1.000,0.997,0.931,1.000
+r1_c1,3,diamond,red,open,0.901,1.000,0.999,0.989,0.901
+r1_c2,2,squiggle,green,open,0.770,1.000,1.000,0.979,0.770
+r1_c3,1,oval,green,solid,0.967,1.000,0.995,0.967,0.998
+r2_c0,1,oval,purple,solid,0.938,1.000,1.000,0.938,0.995
+r2_c1,2,squiggle,red,striped,0.956,1.000,1.000,0.956,0.999
+r2_c2,3,squiggle,purple,open,0.898,1.000,0.960,0.930,0.898
+r2_c3,3,oval,green,solid,0.970,1.000,0.998,0.970,0.998
