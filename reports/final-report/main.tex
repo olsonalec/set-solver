@@ -40,6 +40,8 @@ In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to
     \label{fig:set-1}
 \end{figure}
 
+This project builds off of Segment Anything (SAM) \cite{segment-anything} and DINOv2 \cite{dinov2} by using SAM to segment and isolate each individual card and then a trained classifier based on DINOv2 to identify each card's color, shape, shading, and quantity in order to find all the valid sets in a game. SAM performs well at segmenting objects in an image, and DINOv2 performs well at identifying the visual features of each card, and my project combines these two methods to build a system that performs well at both tasks in this card game based on my own training photos and game images.
+
 \section{Data}
 
 \section{Methods}
@@ -49,5 +51,8 @@ In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to
 \section{Relationship to Published Work}
 
 \section{Reflection, Limitations, and Future Work}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}
