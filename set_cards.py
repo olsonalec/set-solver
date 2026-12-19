@@ -503,8 +503,8 @@ def load_dino(name, device=None):
 
 
 def card_variants(img):
-    # The card plus its 180-degree rotation and mirror images: a dealt card can lie either way round
-    return [img, cv2.rotate(img, cv2.ROTATE_180), cv2.flip(img, 1), cv2.flip(img, 0)]
+    # The card plus its 180-degree rotation: a dealt card can lie either way round
+    return [img, cv2.rotate(img, cv2.ROTATE_180)]
 
 
 def embed_cards(model, device, images, input_hw, batch_size=16):

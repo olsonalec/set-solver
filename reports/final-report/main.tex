@@ -43,7 +43,7 @@ In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to
 This project builds off of Segment Anything (SAM) \cite{segment-anything} and DINOv2 \cite{dinov2} by using SAM to segment and isolate each individual card and then a trained classifier based on DINOv2 to identify each card's color, shape, shading, and quantity in order to find all the valid sets in a game. SAM performs well at segmenting objects in an image, and DINOv2 performs well at identifying the visual features of each card, and my project combines these two methods to build a system that performs well at both tasks in this card game based on my own training photos and game images.
 
 \section{Data}
-The data for this project is simply a deck of the game. Pictures of all the cards were taken in order to train the classifier. In this process, I noticed that the deck I had was not complete. There is supposed to be one card for every possible combination of attributes, for a total of $3^4 = 81$ cards. However, my deck was missing 26 cards. For the purposes of this project, this does not matter.
+The data for this project is simply a deck of the game. Pictures of all the cards were taken in order to train the classifier. In this process, I noticed that the deck I had was not complete. There is supposed to be one card for every possible combination of attributes, for a total of $3^4 = 81$ cards. However, my deck was missing 26 cards. For the purposes of this project, this does not matter. Those cards will obviously never appear in the game, so it is not a problem that they don't exist for training purposes.
 
 For example, Figure~\ref{fig:purple-oval} shows all the purple oval cards in the deck, and Figure~\ref{fig:red-diamond} shows all the red diamond cards in the deck, with placeholder pieces of paper that show all the cards that are missing.
 
@@ -62,6 +62,39 @@ For example, Figure~\ref{fig:purple-oval} shows all the purple oval cards in the
 \end{figure}
 
 \section{Methods}
+\subsection{Training}
+For training, I took 9 pictures of the cards, each of the photos with up to 9 cards in them. Ideally, each photo would have 9 cards, therefore meaning 81 cards in total, which is the size of a fullsize deck for SET. However, the deck I have is not complete, so that means that not all training photos are complete. In these cases, card-sized pieces of paper are placed where the card(s) should be in the photo. Each photo contains all the cards of a given color and shape. Missing cards are replaced by card-sized pieces of paper, and the training step skips these places because it sees that there is no SET symbol there. They are arranged in the following pattern:
+
+\begin{table}[h]
+    \centering
+    \caption{The layout of cards based on their attributes in each training photo.}
+    \label{training-photo-table}
+    \begin{tabular}{l|c|c|c}
+        \hline
+         & Solid & Striped & Open \\ \hline
+        \textbf{1 symbol} & card & card & card \\ \hline
+        \textbf{2 symbols} & card & card & card \\ \hline
+        \textbf{3 symbols} & card & card & card \\ \hline
+    \end{tabular}
+\end{table}
+
+Figures~\ref{fig:purple-oval}~and~\ref{fig:red-diamond} show two of the nine training photos, the second of which shows an example of missing cards from the deck.
+
+For each of these nine training images, SAM2 segments each card. Because the cards are in roughly the same places for all images, a 3x3 grid is drawn on top of each image to assist SAM with isolating each one. The placeholder pieces of paper that take the space of missing cards are ignored because they do not have SET symbols on them. Then, based on Table~\ref{training-photo-table}, the cards are labeled by attribute.
+
+After this, DINOv2 is used to describe the attributes of each card. The photos are embedded twice: once normally and once rotated $180^{\circ}$ because in the game, the cards could be in either of those two orientations. Then, four classifiers on top of DINOv2 learn how to distinguish the four different attributes of each card.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{sample-of-classified-training-photos.png}
+    \caption{A sample of the labeled cards after building the classifier based on DINOv2.}
+    \label{fig:sample-of-classified-training-photos}
+\end{figure}
+
+\subsection{Playing the Game}
+After training, a layout of the full game is given into the system. An example input can be seen in Figure~\ref{fig:test-layout}. After again using SAM to isolate each card from the image, the system uses DINOv2 to identify the shape and shading of each card. However, because DINOv2 is purposely not designed to distinguish colors very well, the colors on each card are calculated directly from the image based on the CIELAB color scheme. This scheme has the advantage that it separates brightness and color, which allows it to perform better across a range of lighting conditions. In addition, counting the number of symbols on each card is not done with DINOv2 either. Instead, OpenCV's Connected Components function is used to group shapes that share the same color pixels. This has the advantage of being more accurate than DINOv2 because DINOv2 embeds the image as a whole, meaning that it doesn't directly measure the quantity of symbols on each card.
+
+Once the attributes of each card are identified, the logic for identifying valid SETs is applied, and all the SETs in the game layout are highlighted. Figure~\ref{fig:set-1} shows an example of a valid SET identified from the game layout from Figure~\ref{fig:test-layout}.
 
 \section{Results and Evaluation}
 
