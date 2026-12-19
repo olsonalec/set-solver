@@ -240,6 +240,31 @@ def sort_into_grid(cards):
     return [sorted(r, key=lambda c: c["cx"]) for r in rows]
 
 
+# Where the dividing lines between the 3 rows and 3 columns of a reference photo lie, as a
+# fraction of the photo's height and width
+REFERENCE_ROW_LINES = (0.375, 0.635)
+REFERENCE_COL_LINES = (0.375, 0.645)
+
+
+def place_in_grid(cards, img_shape, row_lines=REFERENCE_ROW_LINES, col_lines=REFERENCE_COL_LINES, margin=0.03):
+    # Put each card of a 3x3 reference photo in its (row, col) spot by where it lies in the photo,
+    # not by counting cards from the left, so a card or placeholder SAM missed can't shift the others.
+    # Returns (3x3 list of cards, None where nothing was found; problem text, or None if all is well).
+    h, w = img_shape[:2]
+    grid = [[None] * (len(col_lines) + 1) for _ in range(len(row_lines) + 1)]
+    for card in cards:
+        x, y, bw, bh = card["bbox"]
+        card["cx"], card["cy"] = x + bw / 2, y + bh / 2
+        fx, fy = card["cx"] / w, card["cy"] / h
+        if min(abs(fx - v) for v in col_lines) < margin or min(abs(fy - v) for v in row_lines) < margin:
+            return grid, f"a card at {fx:.0%} across, {fy:.0%} down is too close to a dividing line"
+        r, c = sum(fy > v for v in row_lines), sum(fx > v for v in col_lines)
+        if grid[r][c] is not None:
+            return grid, f"two cards fall in row {r + 1}, column {c + 1}"
+        grid[r][c] = card
+    return grid, (None if cards else "no cards found")
+
+
 def find_cards(img, generator, n_cards, filters=None, verbose=True):
     # SAM 2 masks -> the n_cards card masks -> grid of rows. Returns (all masks, cards, grid)
     masks = generator.generate(img)
@@ -289,9 +314,9 @@ def rectify(img, corners, size, orientation="auto"):
 
 
 def straighten_grid(img, grid, prep):
-    # {(row, col): straightened RGB card image}
+    # {(row, col): straightened RGB card image}. Empty spots (None, from place_in_grid) are left out.
     return {(r, c): rectify(img, card_corners(card["contour"]), prep["card_size"], prep["card_orientation"])
-            for r, row in enumerate(grid) for c, card in enumerate(row)}
+            for r, row in enumerate(grid) for c, card in enumerate(row) if card is not None}
 
 
 def show_card_grid(images, titles=None, n_cols=None, cell_width=2.6, title_size=9):
@@ -341,23 +366,6 @@ def reference_label(color, shape, row, col):
     return {"count": REFERENCE_COLS[col], "shape": shape, "color": color, "shading": REFERENCE_ROWS[row]}
 
 
-# A blank placeholder (plain white paper in a missing card's spot) has almost no coloured ink.
-BLANK_INK_FRAC = 0.003
-
-
-def ink_fraction(card_img, margin=0.08, min_saturation=70):
-    # Fraction of a straightened card's inner area that is coloured ink. The border is ignored
-    # so a sliver of table showing at a card's edge doesn't count.
-    h, w = card_img.shape[:2]
-    my, mx = int(h * margin), int(w * margin)
-    hsv = cv2.cvtColor(np.ascontiguousarray(card_img[my:h - my, mx:w - mx]), cv2.COLOR_RGB2HSV)
-    return float((hsv[..., 1] > min_saturation).mean())
-
-
-def is_blank(card_img, threshold=BLANK_INK_FRAC):
-    return ink_fraction(card_img) < threshold
-
-
 # ---------------------------------------------------------------- colour and count from pixels
 # DINOv2 is partly colour-blind by design, and counting is easy to do exactly, so these two
 # attributes can be read straight from the card's pixels instead.
@@ -387,6 +395,35 @@ def paper_model(lab, ink_delta, iterations=3):
         fit = A @ coef
         use = np.linalg.norm(pixels - fit, axis=1) < ink_delta / 2  # pixels close to the fit are paper
     return fit.reshape(h, w, 3)
+
+
+# A placeholder (a piece of paper in a missing card's spot) has no mark shaped like a SET symbol.
+# Symbols are about 3/4 as tall as the inner card, so half is a safe cut-off.
+MIN_SYMBOL_HEIGHT = 0.5
+
+
+def symbol_height(card_img, margin=0.06, min_width=0.10, max_width=0.45):
+    # Height of the tallest symbol-like mark on a straightened card, as a fraction of its inner
+    # area (0.0 if there is none). Ruled lines don't count: they are too thin or run off the edge.
+    h, w = card_img.shape[:2]
+    my, mx = int(h * margin), int(w * margin)
+    inner = np.ascontiguousarray(card_img[my:h - my, mx:w - mx])
+    lab = cv2.cvtColor(inner, cv2.COLOR_RGB2LAB).astype(np.float32)
+    distance = np.linalg.norm(lab - paper_model(lab, ink_delta=22), axis=2)  # difference from the paper
+    H, W = distance.shape
+    tallest = 0.0
+    for delta in (8, 12, 16, 22):  # the low values catch faint outlines, the high ones ignore dirt and shadow
+        ink = cv2.morphologyEx((distance > delta).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        _, _, stats, _ = cv2.connectedComponentsWithStats(ink)
+        for x, y, bw, bh, _ in stats[1:]:
+            touches_edge = x == 0 or y == 0 or x + bw >= W or y + bh >= H
+            if not touches_edge and min_width * W <= bw <= max_width * W:
+                tallest = max(tallest, float(bh / H))
+    return tallest
+
+
+def is_blank(card_img, threshold=MIN_SYMBOL_HEIGHT):
+    return symbol_height(card_img) < threshold
 
 
 def analyse_ink(card_img, margin=0.06, ink_delta=22):
