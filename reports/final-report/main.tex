@@ -43,6 +43,23 @@ In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to
 This project builds off of Segment Anything (SAM) \cite{segment-anything} and DINOv2 \cite{dinov2} by using SAM to segment and isolate each individual card and then a trained classifier based on DINOv2 to identify each card's color, shape, shading, and quantity in order to find all the valid sets in a game. SAM performs well at segmenting objects in an image, and DINOv2 performs well at identifying the visual features of each card, and my project combines these two methods to build a system that performs well at both tasks in this card game based on my own training photos and game images.
 
 \section{Data}
+The data for this project is simply a deck of the game. Pictures of all the cards were taken in order to train the classifier. In this process, I noticed that the deck I had was not complete. There is supposed to be one card for every possible combination of attributes, for a total of $3^4 = 81$ cards. However, my deck was missing 26 cards. For the purposes of this project, this does not matter.
+
+For example, Figure~\ref{fig:purple-oval} shows all the purple oval cards in the deck, and Figure~\ref{fig:red-diamond} shows all the red diamond cards in the deck, with placeholder pieces of paper that show all the cards that are missing.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{purple_oval.jpg}
+    \caption{All the purple oval cards in the deck.}
+    \label{fig:purple-oval}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{red_diamond.jpg}
+    \caption{All the red diamond cards in the deck. Note that many of them are missing.}
+    \label{fig:red-diamond}
+\end{figure}
 
 \section{Methods}
 
