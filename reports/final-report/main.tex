@@ -106,6 +106,48 @@ Using the first sample layout shown in Figure~\ref{fig:test-layout}, the system 
     \label{fig:test-layout-output-v2-identified-sets}
 \end{figure*}
 
+The system also demonstrated robustness in low lighting conditions. Figure~\ref{fig:low-light} shows a sample image, and Figure ~\ref{fig:low-light-sets} shows that the model was able to correctly identify the valid SETs in this image.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{low-light.jpg}
+    \caption{A picture of the game layout taken in low lighting.}
+    \label{fig:low-light}
+\end{figure}
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth]{low-light-sets.png}
+    \caption{The correctly-identified sets from the low-lighting photo shown in Figure~\ref{fig:low-light}}
+    \label{fig:low-light-sets}
+\end{figure*}
+
+However, in harsher lighting conditions, such as those demonstrated in Figure~\ref{fig:adverse-lighting}, the system demonstrated poorer performance. This is the same layout as Figure~\ref{fig:low-light}. Figure ~\ref{fig:adverse-lighting-identified-cards} shows that two of the cards were misidentified, leading the final output (shown in Figure~\ref{fig:adverse-lighting-sets}) to only find two of the five valid SETs from Figure~\ref{fig:low-light-sets}. In addition, SET 1 that it identified is incorrect because two cards have 2 symbols and one card has three. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{adverse-lighting.jpg}
+    \caption{The same game layout as Figure~\ref{fig:low-light}, except with more adverse lighting where the left column is dark, the next column has glares on the cards, and the right two columns are brightly illuminated.}
+    \label{fig:adverse-lighting}
+\end{figure}
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth]{adverse-lighting-identified-cards.png}
+    \caption{The predicted labels for each card from Figure~\ref{fig:adverse-lighting}. Note that the labels for the cards in row 2, column 2 and row 3, column 2 are incorrect. The question mark on the card in row 3, column 2 means that there was less than $80\%$ confidence that the label was correct.}
+    \label{fig:adverse-lighting-identified-cards}
+\end{figure*}
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth]{adverse-lighting-sets.png}
+    \caption{Demonstration of poor performance under adverse lighting conditions from Figure~\ref{fig:adverse-lighting}. Only two out of five valid SETs were identified, and SET 1 is incorrect.}
+    \label{fig:adverse-lighting-sets}
+\end{figure*}
+
+It is informative that two different failures appeared in the adverse lighting conditions test. One failure was an incorrect count of the number of symbols on the two incorrectly-identified cards, and the other failure was a wrong color designation. 
+
+
 \section{Relationship to Published Work}
 The release of Segment Anything~\cite{segment-anything} in 2023 by researchers from MetaAI was a major milestone in the field of computer vision because it was a system general enough to zero-shot generate a valid segmentation mask for any new prompt. This model allowed me to segment each of the SET cards in the training and testing images quickly and accurately. Because of this zero-shot generalization, SAM is able to create masks for each of the cards without a user having to manually tell it what to segment. Now, there may be multiple masks per card (for example, one mask per symbol), but these masks are then combined into one full mask for each card based on the expected size and shape of each card in the image.
 
