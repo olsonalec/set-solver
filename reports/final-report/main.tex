@@ -107,6 +107,9 @@ Using the first sample layout shown in Figure~\ref{fig:test-layout}, the system 
 \end{figure*}
 
 \section{Relationship to Published Work}
+The release of Segment Anything~\cite{segment-anything} in 2023 by researchers from MetaAI was a major milestone in the field of computer vision because it was a system general enough to zero-shot generate a valid segmentation mask for any new prompt. This model allowed me to segment each of the SET cards in the training and testing images quickly and accurately. Because of this zero-shot generalization, SAM is able to create masks for each of the cards without a user having to manually tell it what to segment. Now, there may be multiple masks per card (for example, one mask per symbol), but these masks are then combined into one full mask for each card based on the expected size and shape of each card in the image.
+
+In 2024, Segment Anything 2 was released~\cite{segment-anything-2}, expanding segmentation capabilities to videos. Although there are no videos in this project, I ultimately used SAM2 in my work because it is also faster than SAM. In a project of this small size, this time saving is probably not very significant, but its effects would certainly be seen in larger and more complex tasks.
 
 \section{Reflection, Limitations, and Future Work}
 
