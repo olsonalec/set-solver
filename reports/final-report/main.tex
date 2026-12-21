@@ -1,4 +1,7 @@
-\documentclass[conference, 11pt]{IEEEtran}
+% \documentclass[conference, 11pt]{IEEEtran}
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{indentfirst}
 \setlength\parindent{16pt}
 \usepackage{amssymb}
 \usepackage{amsmath}
@@ -28,19 +31,20 @@ In the game SET, 12 cards are laid out in a 3x4 grid. The goal of the game is to
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{test-layout.jpg}
+    \includegraphics[width=0.8\linewidth]{test-layout.jpg}
     \caption{An example layout of the game SET.}
     \label{fig:test-layout}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{set_1.png}
+    \includegraphics[width=0.8\linewidth]{set_1.png}
     \caption{An example of a valid set.}
     \label{fig:set-1}
 \end{figure}
 
 This project builds off of Segment Anything (SAM) \cite{segment-anything} and DINOv2 \cite{dinov2} by using SAM to segment and isolate each individual card and then a trained classifier based on DINOv2 to identify each card's color, shape, shading, and quantity in order to find all the valid sets in a game. SAM performs well at segmenting objects in an image, and DINOv2 performs well at identifying the visual features of each card, and my project combines these two methods to build a system that performs well at both tasks in this card game based on my own training photos and game images.
+
 
 \section{Data}
 The data for this project is simply a deck of the game. Pictures of all the cards were taken in order to train the classifier. In this process, I noticed that the deck I had was not complete. There is supposed to be one card for every possible combination of attributes, for a total of $3^4 = 81$ cards. However, my deck was missing 26 cards. For the purposes of this project, this does not matter. Those cards will obviously never appear in the game, so it is not a problem that they don't exist for training purposes.
@@ -49,17 +53,18 @@ For example, Figure~\ref{fig:purple-oval} shows all the purple oval cards in the
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{purple_oval.jpg}
+    \includegraphics[width=0.8\linewidth]{purple_oval.jpg}
     \caption{All the purple oval cards in the deck.}
     \label{fig:purple-oval}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{red_diamond.jpg}
+    \includegraphics[width=0.8\linewidth]{red_diamond.jpg}
     \caption{All the red diamond cards in the deck. Note that many of them are missing.}
     \label{fig:red-diamond}
 \end{figure}
+
 
 \section{Methods}
 \subsection{Training}
@@ -96,56 +101,67 @@ After training, a layout of the full game is given into the system. An example i
 
 Once the attributes of each card are identified, the logic for identifying valid SETs is applied, and all the SETs in the game layout are highlighted. Figure~\ref{fig:set-1} shows an example of a valid SET identified from the game layout from Figure~\ref{fig:test-layout}.
 
-\section{Results and Evaluation}
-Using the first sample layout shown in Figure~\ref{fig:test-layout}, the system correctly identified the four SETs, shown in Figure~\ref{fig:test-layout-output-v2-identified-sets}. Manual verification is used to judge the accuracy of the results.
-
-\begin{figure*}
-    \centering
-    \includegraphics[width=\textwidth]{test-layout-output-v2-identified-sets.png}
-    \caption{The four identified SETs from the game layout shown in Figure~\ref{fig:test-layout}.}
-    \label{fig:test-layout-output-v2-identified-sets}
-\end{figure*}
-
-The system also demonstrated robustness in low lighting conditions. Figure~\ref{fig:low-light} shows a sample image, and Figure ~\ref{fig:low-light-sets} shows that the model was able to correctly identify the valid SETs in this image.
+Figure~\ref{fig:system-diagram} shows a flowchart of the two components of this system.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{low-light.jpg}
+    \includegraphics[width=\linewidth]{system-diagram.png}
+    \caption{A high-level visualization of the training and playing components of this system.}
+    \label{fig:system-diagram}
+\end{figure}
+
+
+\section{Results and Evaluation}
+Under good lighting conditions, the system performs very well. This is demonstrated by the example layout shown in Figure~\ref{fig:test-layout}, correctly identifying the four SETs, which are shown in Figure~\ref{fig:test-layout-output-v2-identified-sets}. Manual verification is used to judge the accuracy of the results.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{test-layout-output-v2-identified-sets.png}
+    \caption{The four identified SETs from the game layout shown in Figure~\ref{fig:test-layout}.}
+    \label{fig:test-layout-output-v2-identified-sets}
+\end{figure}
+
+The system also demonstrated robustness in low lighting conditions. For example, Figure~\ref{fig:low-light} shows a sample image, and Figure ~\ref{fig:low-light-sets} shows that the model was able to correctly identify the valid SETs in this image.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{low-light.jpg}
     \caption{A picture of the game layout taken in low lighting.}
     \label{fig:low-light}
 \end{figure}
 
-\begin{figure*}
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{low-light-sets.png}
+    \includegraphics[width=\linewidth]{low-light-sets.png}
     \caption{The correctly-identified sets from the low-lighting photo shown in Figure~\ref{fig:low-light}}
     \label{fig:low-light-sets}
-\end{figure*}
+\end{figure}
 
 However, in harsher lighting conditions, such as those demonstrated in Figure~\ref{fig:adverse-lighting}, the system demonstrated poorer performance. This is the same layout as Figure~\ref{fig:low-light}. Figure ~\ref{fig:adverse-lighting-identified-cards} shows that one of the cards was misidentified, leading the final output (shown in Figure~\ref{fig:adverse-lighting-sets}) to only find four of the five valid SETs from Figure~\ref{fig:low-light-sets}.
 
-\begin{figure}
+\begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{adverse-lighting.jpg}
     \caption{The same game layout as Figure~\ref{fig:low-light}, except with more adverse lighting where the left column is dark, the next column has glares on the cards, and the right two columns are brightly illuminated.}
     \label{fig:adverse-lighting}
 \end{figure}
 
-\begin{figure*}
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{adverse-lighting-identified-cards.png}
+    \includegraphics[width=\linewidth]{adverse-lighting-identified-cards.png}
     \caption{The predicted labels for each card from Figure~\ref{fig:adverse-lighting}. Note that the label for the card in row 3, column 2 is incorrect. It was identified incorrectly as purple instead of green. The question mark on the card in row 2, column 2 means that there was less than $80\%$ confidence that the label was correct, although in this case, it was.}
     \label{fig:adverse-lighting-identified-cards}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{adverse-lighting-sets.png}
+    \includegraphics[width=\linewidth]{adverse-lighting-sets.png}
     \caption{Demonstration of poorer performance under adverse lighting conditions from Figure~\ref{fig:adverse-lighting}. Only four out of the five valid SETs were identified.}
     \label{fig:adverse-lighting-sets}
-\end{figure*}
+\end{figure}
 
-This failure under adverse lighting is informative. As mentioned earlier, I am using the CIELAB color space to identify the colors of the symbols on the cards. However, the bright glare causes shifts the recognized angle of the color on the card to such a degree that it then (as in row 3, column 2 of Figure~\ref{fig:adverse-lighting}) gets identified as purple instead of green because the system is only looking for the closest matching color (purple, red, or green) instead of directly identifying what color is on each card. One way to address this failure case would be to increase the variety of the training photos. The training photos I took were only in good lighting conditions, so the classifier did not learn how to identify the cards well under non-ideal lighting.
+This failure under adverse lighting makes sense to some degree. As mentioned earlier, I am using the CIELAB color space to identify the colors of the symbols on the cards. However, the bright glare causes shifts the recognized angle of the color on the card to such a degree that it then (as in row 3, column 2 of Figure~\ref{fig:adverse-lighting}) gets identified as purple instead of green because the system is only looking for the closest matching color (purple, red, or green) instead of directly identifying what color is on each card. One way to address this failure case would be to increase the variety of the training photos. The training photos I took were only in good lighting conditions, so the classifier did not learn how to identify the cards well under non-ideal lighting.
+\clearpage
 
 
 \section{Relationship to Published Work}
@@ -153,8 +169,14 @@ The release of Segment Anything~\cite{segment-anything} in 2023 by researchers f
 
 In 2024, Segment Anything 2 was released~\cite{segment-anything-2}, expanding segmentation capabilities to videos. Although there are no videos in this project, I ultimately used SAM2 in my work because it is also faster than SAM. In a project of this small size, this time saving is probably not very significant, but its effects would certainly be seen in larger and more complex tasks.
 
-\section{Reflection, Limitations, and Future Work}
 
+\section{Reflection, Limitations, and Future Work}
+One of the ways that this project changed after my proposal was that I didn't use DINOv2 to identify all four attributes (color, shape, quantity, shading) on the cards; I used it for only three of the attributes (shape, quantity, shading), and examined the pixel colors directly on each card to identify their colors. I did this because training a color classifier on top of DINOv2 occassionally confused the colors green and purple, leading to incorrect results. Using the method that I did instead, there was significantly less confusion between these two colors. When it did arise, it only occurred under poor lighting conditions (such as those described in Figure~\ref{fig:adverse-lighting-identified-cards}).
+
+One piece of feedback I was given earlier was to use a non-RGB color scheme to identify the colors on the cards because RGB tends to perform poorer in lower lighting. I used CIELAB instead, and this, as shown earlier, performed well in low lighting but had small problems in harsh glares. This is one of the areas I would work on in the future to improve this project. I would test out the HSV color scheme to see if that would lead to better results in adverse lighting conditions compared to CIELAB. I could also attempt a joint classification by combining the color predictions directly from the pixels (which is what I did in this project) and the prediction from the classifier built on top of DINOv2 to see if this combination would improve results.
+
+
+\clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
