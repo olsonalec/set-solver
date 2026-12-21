@@ -1,8 +1,11 @@
 ## How to run this system
-There are three files needed:
+Files needed:
 1. `set_cards.py`, which contains shared code for the two notebooks
 2. `set_training.ipynb`, which trains the classifiers on top of DINOv2
 3. `set_solver.ipynb`, which takes an image of the game layout and identifies the valid SETs
+4. `training-photos.ipynb`, which contains 9 training photos of all the cards
+5. `test-layout.png`, which is a photo of an example game
+6. `set-classifiers.joblib`, which is the output of `set_training.ipynb` and contains the classifiers for identifying each card
 
 ### Training
 1. Open `set_training.ipynb` in Google Colab.
