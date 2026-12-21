@@ -92,7 +92,7 @@ After this, DINOv2 is used to describe the attributes of each card. The photos a
 \end{figure}
 
 \subsection{Playing the Game}
-After training, a layout of the full game is given into the system. An example input can be seen in Figure~\ref{fig:test-layout}. After again using SAM to isolate each card from the image, the system uses DINOv2 to identify the shape and shading of each card. However, because DINOv2 is purposely not designed to distinguish colors very well, the colors on each card are calculated directly from the image based on the CIELAB color scheme. This scheme has the advantage that it separates brightness and color, which allows it to perform better across a range of lighting conditions. In addition, counting the number of symbols on each card is not done with DINOv2 either. Instead, OpenCV's Connected Components function is used to group shapes that share the same color pixels. This has the advantage of being more accurate than DINOv2 because DINOv2 embeds the image as a whole, meaning that it doesn't directly measure the quantity of symbols on each card.
+After training, a layout of the full game is given into the system. An example input can be seen in Figure~\ref{fig:test-layout}. After again using SAM to isolate each card from the image, the system uses DINOv2 to identify the shape and shading of each card. However, because DINOv2 is purposely not designed to distinguish colors very well, the colors on each card are calculated directly from the image based on the CIELAB color scheme. This scheme has the advantage that it separates brightness and color, which allows it to perform better across a range of lighting conditions as opposed to RGB.
 
 Once the attributes of each card are identified, the logic for identifying valid SETs is applied, and all the SETs in the game layout are highlighted. Figure~\ref{fig:set-1} shows an example of a valid SET identified from the game layout from Figure~\ref{fig:test-layout}.
 
@@ -122,7 +122,7 @@ The system also demonstrated robustness in low lighting conditions. Figure~\ref{
     \label{fig:low-light-sets}
 \end{figure*}
 
-However, in harsher lighting conditions, such as those demonstrated in Figure~\ref{fig:adverse-lighting}, the system demonstrated poorer performance. This is the same layout as Figure~\ref{fig:low-light}. Figure ~\ref{fig:adverse-lighting-identified-cards} shows that two of the cards were misidentified, leading the final output (shown in Figure~\ref{fig:adverse-lighting-sets}) to only find two of the five valid SETs from Figure~\ref{fig:low-light-sets}. In addition, SET 1 that it identified is incorrect because two cards have 2 symbols and one card has three. 
+However, in harsher lighting conditions, such as those demonstrated in Figure~\ref{fig:adverse-lighting}, the system demonstrated poorer performance. This is the same layout as Figure~\ref{fig:low-light}. Figure ~\ref{fig:adverse-lighting-identified-cards} shows that one of the cards was misidentified, leading the final output (shown in Figure~\ref{fig:adverse-lighting-sets}) to only find four of the five valid SETs from Figure~\ref{fig:low-light-sets}.
 
 \begin{figure}
     \centering
@@ -134,18 +134,18 @@ However, in harsher lighting conditions, such as those demonstrated in Figure~\r
 \begin{figure*}
     \centering
     \includegraphics[width=\textwidth]{adverse-lighting-identified-cards.png}
-    \caption{The predicted labels for each card from Figure~\ref{fig:adverse-lighting}. Note that the labels for the cards in row 2, column 2 and row 3, column 2 are incorrect. The question mark on the card in row 3, column 2 means that there was less than $80\%$ confidence that the label was correct.}
+    \caption{The predicted labels for each card from Figure~\ref{fig:adverse-lighting}. Note that the label for the card in row 3, column 2 is incorrect. It was identified incorrectly as purple instead of green. The question mark on the card in row 2, column 2 means that there was less than $80\%$ confidence that the label was correct, although in this case, it was.}
     \label{fig:adverse-lighting-identified-cards}
 \end{figure*}
 
 \begin{figure*}
     \centering
     \includegraphics[width=\textwidth]{adverse-lighting-sets.png}
-    \caption{Demonstration of poor performance under adverse lighting conditions from Figure~\ref{fig:adverse-lighting}. Only two out of five valid SETs were identified, and SET 1 is incorrect.}
+    \caption{Demonstration of poorer performance under adverse lighting conditions from Figure~\ref{fig:adverse-lighting}. Only four out of the five valid SETs were identified.}
     \label{fig:adverse-lighting-sets}
 \end{figure*}
 
-It is informative that two different failures appeared in the adverse lighting conditions test. One failure was an incorrect count of the number of symbols on the two incorrectly-identified cards, and the other failure was a wrong color designation. 
+This failure under adverse lighting is informative. As mentioned earlier, I am using the CIELAB color space to identify the colors of the symbols on the cards. However, the bright glare causes shifts the recognized angle of the color on the card to such a degree that it then (as in row 3, column 2 of Figure~\ref{fig:adverse-lighting}) gets identified as purple instead of green because the system is only looking for the closest matching color (purple, red, or green) instead of directly identifying what color is on each card. One way to address this failure case would be to increase the variety of the training photos. The training photos I took were only in good lighting conditions, so the classifier did not learn how to identify the cards well under non-ideal lighting.
 
 
 \section{Relationship to Published Work}
